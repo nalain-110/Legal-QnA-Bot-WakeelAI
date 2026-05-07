@@ -6,7 +6,6 @@
 ![Flask](https://img.shields.io/badge/Flask-3.x-black?style=for-the-badge&logo=flask)
 ![FAISS](https://img.shields.io/badge/FAISS-Vector%20Search-orange?style=for-the-badge)
 ![Scikit-Learn](https://img.shields.io/badge/Scikit--Learn-Embeddings-F7931E?style=for-the-badge&logo=scikit-learn)
-![License](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)
 
 **Pakistan's Legal Aid QnA Bot powered by FAISS Semantic Search**
 
@@ -19,8 +18,6 @@
 ## 📌 About The Project
 
 **Wakeel AI** is a semantic search-based Legal QnA Bot built for Pakistani citizens who cannot afford a lawyer. The user describes their legal problem in plain English or Roman Urdu, and the bot instantly finds the most relevant legal answers from a curated dataset of Pakistani laws.
-
-This project was built as part of **Lab 10 — Programming for AI** course, following the exact same pipeline as the **HadithBot** demonstrated in class:
 
 > Dataset → Preprocess → Embed → FAISS Index → Similarity Search → Flask UI
 
@@ -106,7 +103,7 @@ wakeel_ai/
 ## 🚀 Getting Started
 
 ### Prerequisites
-- Python 3.8+
+- Python 3.10+
 - pip
 
 ### Installation
@@ -226,12 +223,6 @@ POST /api/search
 - 💼 ML Intern @ CodeAlpha
 - 🐙 GitHub: [@nalain-110](https://github.com/nalain-110)
 - 💼 LinkedIn: [Syed Nalain Abbas](https://linkedin.com/in/nalain-110)
-
----
-
-## 📄 License
-
-This project is licensed under the MIT License.
 
 ---
 
