@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wakeel AI — Legal QnA Bot</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --gold: #d4af37;
+            --gold-light: #f5e8a0;
+            --gold-dark: #b8962e;
+        }
+
+        * { box-sizing: border-box; }
+
+        body { background: #080808; color: #f0f0f0; font-family: 'Segoe UI', sans-serif; }
+
+        .gold-gradient {
+            background: linear-gradient(135deg, #d4af37, #f5e8a0, #d4af37);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .results-area {
+            height: 68vh;
+            overflow-y: auto;
+            scrollbar-width: thin;
+            scrollbar-color: #d4af37 #111;
+        }
+        .results-area::-webkit-scrollbar { width: 5px; }
+        .results-area::-webkit-scrollbar-thumb { background: #d4af37; border-radius: 10px; }
+
+        .result-card {
+            animation: slideUp 0.4s ease forwards;
+            opacity: 0;
+        }
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        .result-card:nth-child(1) { animation-delay: 0.05s; }
+        .result-card:nth-child(2) { animation-delay: 0.15s; }
+        .result-card:nth-child(3) { animation-delay: 0.25s; }
+
+        .rank-badge {
+            background: linear-gradient(135deg, #d4af37, #b8962e);
+            color: #000;
+            font-weight: 800;
+            width: 32px; height: 32px;
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 14px; flex-shrink: 0;
+        }
+
+        .distance-bar-fill {
+            background: linear-gradient(90deg, #22c55e, #d4af37, #ef4444);
+            border-radius: 4px;
+            height: 6px;
+            transition: width 0.8s ease;
+        }
+
+        .tag {
+            display: inline-block;
+            padding: 2px 10px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 600;
+            border: 1px solid rgba(212,175,55,0.4);
+            color: #d4af37;
+            background: rgba(212,175,55,0.07);
+        }
+
+        .quick-btn:hover { border-color: #d4af37; background: rgba(212,175,55,0.08); }
+        .quick-btn { transition: all 0.2s; }
+
+        .search-input:focus { outline: none; border-color: #d4af37; box-shadow: 0 0 0 2px rgba(212,175,55,0.15); }
+
+        .loader { display: none; }
+        .loader.active { display: flex; }
+
+        .stat-box {
+            background: rgba(212,175,55,0.05);
+            border: 1px solid rgba(212,175,55,0.15);
+            border-radius: 16px;
+            padding: 16px;
+            text-align: center;
+        }
+
+        /* Similarity score color coding */
+        .sim-high   { color: #22c55e; }
+        .sim-medium { color: #f59e0b; }
+        .sim-low    { color: #ef4444; }
+
+        .category-pill {
+            border-radius: 999px;
+            font-size: 11px;
+            padding: 3px 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .cat-tenant    { background: rgba(59,130,246,0.15); color: #60a5fa; border: 1px solid rgba(59,130,246,0.3); }
+        .cat-labour    { background: rgba(168,85,247,0.15); color: #c084fc; border: 1px solid rgba(168,85,247,0.3); }
+        .cat-family    { background: rgba(236,72,153,0.15); color: #f472b6; border: 1px solid rgba(236,72,153,0.3); }
+        .cat-cyber     { background: rgba(34,211,238,0.15); color: #22d3ee; border: 1px solid rgba(34,211,238,0.3); }
+        .cat-criminal  { background: rgba(239,68,68,0.15);  color: #f87171; border: 1px solid rgba(239,68,68,0.3); }
+        .cat-property  { background: rgba(245,158,11,0.15); color: #fbbf24; border: 1px solid rgba(245,158,11,0.3); }
+        .cat-inherit   { background: rgba(16,185,129,0.15); color: #34d399; border: 1px solid rgba(16,185,129,0.3); }
+        .cat-contract  { background: rgba(99,102,241,0.15); color: #818cf8; border: 1px solid rgba(99,102,241,0.3); }
+        .cat-general   { background: rgba(156,163,175,0.15);color: #9ca3af; border: 1px solid rgba(156,163,175,0.3); }
+        .cat-consumer  { background: rgba(251,146,60,0.15); color: #fb923c; border: 1px solid rgba(251,146,60,0.3); }
+        .cat-const     { background: rgba(250,204,21,0.15); color: #fbbf24; border: 1px solid rgba(250,204,21,0.3); }
+    </style>
+</head>
+<body>
+
+<div class="bg-zinc-950 border-b border-amber-500/20 px-6 py-4 flex items-center justify-between sticky top-0 z-50">
+    <div class="flex items-center gap-4">
+        <div class="w-11 h-11 bg-gradient-to-br from-amber-400 to-yellow-700 rounded-2xl flex items-center justify-center text-2xl shadow-lg shadow-amber-500/30 flex-shrink-0">⚖️</div>
+        <div>
+            <h1 class="text-2xl font-bold gold-gradient tracking-tight">Wakeel AI</h1>
+            <p class="text-amber-400/70 text-xs">Pakistan Legal QnA Bot — FAISS Semantic Search</p>
+        </div>
+    </div>
+    <div id="stats-bar" class="hidden md:flex items-center gap-6 text-xs text-amber-400/60">
+        <span><i class="fas fa-database mr-1 text-amber-500"></i><span id="stat-total">—</span> QnA</span>
+        <span><i class="fas fa-cubes mr-1 text-amber-500"></i><span id="stat-dims">—</span> dims</span>
+        <span><i class="fas fa-bolt mr-1 text-amber-500"></i>FAISS IndexFlatL2</span>
+    </div>
+</div>
+
+<div class="max-w-7xl mx-auto flex" style="height: calc(100vh - 65px);">
+
+    <div class="w-72 bg-zinc-950 border-r border-amber-500/15 p-6 overflow-y-auto flex-shrink-0">
+
+        <div class="mb-6">
+            <h2 class="text-amber-400 text-xs uppercase tracking-widest mb-3 font-semibold">
+                <i class="fas fa-project-diagram mr-1"></i> Pipeline Steps
+            </h2>
+            <div class="space-y-2 text-xs">
+                <div class="flex items-center gap-3 p-2.5 bg-zinc-900 rounded-xl border border-amber-500/10">
+                    <span class="text-amber-400 font-bold text-sm">1</span>
+                    <span class="text-gray-300">Load & Preprocess CSV</span>
+                </div>
+                <div class="flex items-center gap-3 p-2.5 bg-zinc-900 rounded-xl border border-amber-500/10">
+                    <span class="text-amber-400 font-bold text-sm">2</span>
+                    <span class="text-gray-300">TF-IDF Embed (MiniLM-ready)</span>
+                </div>
+                <div class="flex items-center gap-3 p-2.5 bg-zinc-900 rounded-xl border border-amber-500/10">
+                    <span class="text-amber-400 font-bold text-sm">3</span>
+                    <span class="text-gray-300">Store in FAISS Index</span>
+                </div>
+                <div class="flex items-center gap-3 p-2.5 bg-zinc-900 rounded-xl border border-amber-500/10">
+                    <span class="text-amber-400 font-bold text-sm">4</span>
+                    <span class="text-gray-300">L2 Similarity Search</span>
+                </div>
+                <div class="flex items-center gap-3 p-2.5 bg-zinc-900 rounded-xl border border-amber-500/10">
+                    <span class="text-amber-400 font-bold text-sm">5</span>
+                    <span class="text-gray-300">Flask + HTML Display</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="mb-6">
+            <h2 class="text-amber-400 text-xs uppercase tracking-widest mb-3 font-semibold">
+                <i class="fas fa-bolt mr-1"></i> Quick Legal Queries
+            </h2>
+            <div class="space-y-2">
+                <button onclick="quickSearch('My landlord wants to evict me without notice')"
+                        class="quick-btn w-full text-left px-4 py-3 bg-zinc-900 border border-zinc-800 rounded-2xl text-sm flex items-center gap-3 group">
+                    <span class="text-xl">🏠</span>
+                    <span class="text-gray-300 group-hover:text-amber-300 text-xs">Illegal eviction by landlord</span>
+                </button>
+                <button onclick="quickSearch('I was fired from my job without notice')"
+                        class="quick-btn w-full text-left px-4 py-3 bg-zinc-900 border border-zinc-800 rounded-2xl text-sm flex items-center gap-3 group">
+                    <span class="text-xl">💼</span>
+                    <span class="text-gray-300 group-hover:text-amber-300 text-xs">Wrongful job termination</span>
+                </button>
+                <button onclick="quickSearch('What are divorce rights for women in Pakistan')"
+                        class="quick-btn w-full text-left px-4 py-3 bg-zinc-900 border border-zinc-800 rounded-2xl text-sm flex items-center gap-3 group">
+                    <span class="text-xl">👨‍👩‍👧</span>
+                    <span class="text-gray-300 group-hover:text-amber-300 text-xs">Divorce & family law rights</span>
+                </button>
+                <button onclick="quickSearch('Someone is harassing me online through messages')"
+                        class="quick-btn w-full text-left px-4 py-3 bg-zinc-900 border border-zinc-800 rounded-2xl text-sm flex items-center gap-3 group">
+                    <span class="text-xl">💻</span>
+                    <span class="text-gray-300 group-hover:text-amber-300 text-xs">Cyber harassment / PECA</span>
+                </button>
+                <button onclick="quickSearch('How to file FIR at police station')"
+                        class="quick-btn w-full text-left px-4 py-3 bg-zinc-900 border border-zinc-800 rounded-2xl text-sm flex items-center gap-3 group">
+                    <span class="text-xl">🚔</span>
+                    <span class="text-gray-300 group-hover:text-amber-300 text-xs">File FIR with police</span>
+                </button>
+                <button onclick="quickSearch('Can daughter be denied her inheritance share')"
+                        class="quick-btn w-full text-left px-4 py-3 bg-zinc-900 border border-zinc-800 rounded-2xl text-sm flex items-center gap-3 group">
+                    <span class="text-xl">🏛️</span>
+                    <span class="text-gray-300 group-hover:text-amber-300 text-xs">Inheritance & property rights</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="p-4 bg-zinc-900/80 border border-amber-500/20 rounded-2xl text-xs leading-relaxed text-amber-300/70">
+            ⚠️ <strong class="text-amber-400">Disclaimer:</strong> This is a lab project demonstrating FAISS semantic search. Results are informational only. Always consult a licensed lawyer.
+        </div>
+    </div>
+
+    <div class="flex-1 flex flex-col bg-black overflow-hidden">
+
+        <div class="bg-zinc-950 border-b border-amber-500/15 p-5">
+            <div class="relative max-w-3xl mx-auto">
+                <i class="fas fa-search absolute left-5 top-1/2 -translate-y-1/2 text-amber-500/50 text-sm"></i>
+                <input
+                    id="search-input"
+                    type="text"
+                    placeholder="Describe your legal problem in English or Roman Urdu..."
+                    class="search-input w-full bg-zinc-900 border border-amber-500/25 rounded-3xl pl-12 pr-28 py-4 text-white placeholder-gray-500 text-sm transition-all"
+                    onkeydown="if(event.key==='Enter') doSearch()"
+                />
+                <div class="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-2">
+                    <select id="top-k" class="bg-zinc-800 border border-zinc-700 rounded-xl px-2 py-1.5 text-xs text-amber-400">
+                        <option value="1">Top 1</option>
+                        <option value="3" selected>Top 3</option>
+                        <option value="5">Top 5</option>
+                    </select>
+                    <button onclick="doSearch()"
+                            class="bg-gradient-to-r from-amber-400 to-yellow-600 hover:from-amber-500 hover:to-yellow-700 text-black px-5 py-2 rounded-2xl font-semibold text-sm transition-all shadow-lg shadow-amber-500/20">
+                        Search
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div id="results-area" class="results-area p-6 flex-1 overflow-y-auto">
+
+            <div id="welcome-state" class="flex flex-col items-center justify-center h-full text-center px-8">
+                <div class="text-7xl mb-6 opacity-60">⚖️</div>
+                <h2 class="text-2xl font-bold gold-gradient mb-3">Wakeel AI — Legal QnA Bot</h2>
+                <p class="text-gray-400 max-w-md mb-8 leading-relaxed text-sm">
+                    Powered by <span class="text-amber-400">FAISS semantic search</span> — same pipeline as HadithBot.
+                    Type your legal problem and get matched answers from Pakistani law.
+                </p>
+                <div class="grid grid-cols-3 gap-4 w-full max-w-lg">
+                    <div class="stat-box">
+                        <div class="text-2xl font-bold gold-gradient" id="welcome-stat-total">36</div>
+                        <div class="text-xs text-gray-400 mt-1">Legal QnA Pairs</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="text-2xl font-bold gold-gradient">1024</div>
+                        <div class="text-xs text-gray-400 mt-1">Vector Dimensions</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="text-2xl font-bold gold-gradient">L2</div>
+                        <div class="text-xs text-gray-400 mt-1">FAISS Distance</div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="loader" class="loader flex-col items-center justify-center h-full">
+                <div class="relative w-16 h-16 mb-4">
+                    <div class="absolute inset-0 rounded-full border-4 border-amber-500/20"></div>
+                    <div class="absolute inset-0 rounded-full border-4 border-t-amber-400 animate-spin"></div>
+                </div>
+                <p class="text-amber-400 text-sm">Searching FAISS index...</p>
+                <p class="text-gray-500 text-xs mt-1">Running L2 similarity search</p>
+            </div>
+
+            <div id="results-container" class="hidden space-y-4">
+                <div id="query-info" class="flex items-center justify-between mb-2">
+                    <div>
+                        <p class="text-xs text-gray-500">Query:</p>
+                        <p id="query-display" class="text-amber-300 font-medium text-sm"></p>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-xs text-gray-500">Results</p>
+                        <p id="results-count" class="text-amber-400 font-bold text-sm"></p>
+                    </div>
+                </div>
+                <div id="results-list"></div>
+            </div>
+
+            <div id="error-state" class="hidden flex-col items-center justify-center h-full text-center">
+                <div class="text-5xl mb-4">⚠️</div>
+                <p id="error-msg" class="text-red-400 font-medium"></p>
+                <button onclick="resetView()" class="mt-4 text-xs text-amber-400 underline">Try again</button>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<script>
+    const categoryColors = {
+        'Tenant Rights':    'cat-tenant',
+        'Labour Law':       'cat-labour',
+        'Family Law':       'cat-family',
+        'Cyber Law':        'cat-cyber',
+        'Criminal Law':     'cat-criminal',
+        'Property Law':     'cat-property',
+        'Inheritance Law':  'cat-inherit',
+        'Contract Law':     'cat-contract',
+        'Consumer Rights':  'cat-consumer',
+        'Constitutional Rights': 'cat-const',
+        'General Legal':    'cat-general',
+        'Tax Law':          'cat-general',
+    };
+
+    function getCategoryClass(cat) {
+        return categoryColors[cat] || 'cat-general';
+    }
+
+    function getSimilarityScore(distance) {
+        const score = Math.max(0, Math.min(100, Math.round((1 - distance / 3) * 100)));
+        return score;
+    }
+
+    function getSimClass(score) {
+        if (score >= 60) return 'sim-high';
+        if (score >= 35) return 'sim-medium';
+        return 'sim-low';
+    }
+
+    function renderResults(results, query) {
+        document.getElementById('welcome-state').style.display = 'none';
+        document.getElementById('loader').classList.remove('active');
+        document.getElementById('loader').classList.add('hidden');
+        document.getElementById('error-state').classList.add('hidden');
+        document.getElementById('results-container').classList.remove('hidden');
+
+        document.getElementById('query-display').textContent = `"${query}"`;
+        document.getElementById('results-count').textContent = `${results.length} match${results.length !== 1 ? 'es' : ''} found`;
+
+        const listEl = document.getElementById('results-list');
+        listEl.innerHTML = '';
+
+        results.forEach((r, idx) => {
+            const simScore = getSimilarityScore(r.distance);
+            const simClass = getSimClass(simScore);
+            const catClass = getCategoryClass(r.category);
+            const barWidth = Math.max(5, Math.min(100, simScore));
+
+            const card = document.createElement('div');
+            card.className = 'result-card bg-zinc-900 border border-amber-500/15 rounded-3xl p-6 hover:border-amber-500/30 transition-all';
+            card.style.animationDelay = `${idx * 0.1}s`;
+
+            card.innerHTML = `
+                <!-- Card Header -->
+                <div class="flex items-start justify-between mb-4 gap-4">
+                    <div class="flex items-center gap-3 flex-1 min-w-0">
+                        <div class="rank-badge">#${r.rank}</div>
+                        <div class="min-w-0">
+                            <div class="font-semibold text-white text-sm leading-snug">${r.question}</div>
+                        </div>
+                    </div>
+                    <span class="category-pill ${catClass} flex-shrink-0">${r.category}</span>
+                </div>
+
+                <!-- Similarity Bar -->
+                <div class="mb-4">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-xs text-gray-500">Similarity Match</span>
+                        <span class="text-xs font-bold ${simClass}">${simScore}%</span>
+                    </div>
+                    <div class="w-full bg-zinc-800 rounded-full h-1.5">
+                        <div class="distance-bar-fill" style="width: ${barWidth}%"></div>
+                    </div>
+                    <div class="text-right text-xs text-gray-600 mt-0.5">L2 Distance: ${r.distance}</div>
+                </div>
+
+                <!-- Answer -->
+                <div class="bg-black/50 border border-amber-500/10 rounded-2xl p-4 mb-4">
+                    <div class="text-amber-400 text-xs uppercase tracking-widest mb-2 font-semibold">
+                        <i class="fas fa-gavel mr-1"></i> Legal Answer
+                    </div>
+                    <p class="text-gray-200 text-sm leading-relaxed">${r.answer}</p>
+                </div>
+
+                <!-- Law Reference -->
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <i class="fas fa-book-open text-amber-500 text-xs"></i>
+                        <span class="text-xs text-amber-400/80">${r.law_reference}</span>
+                    </div>
+                    <button onclick="copyAnswer(this, \`${r.answer.replace(/`/g,'\'')}\`)"
+                            class="text-xs text-gray-500 hover:text-amber-400 transition flex items-center gap-1 px-3 py-1.5 rounded-xl hover:bg-zinc-800">
+                        <i class="fas fa-copy"></i> Copy
+                    </button>
+                </div>
+            `;
+            listEl.appendChild(card);
+        });
+    }
+
+    function showLoader() {
+        document.getElementById('welcome-state').style.display = 'none';
+        document.getElementById('results-container').classList.add('hidden');
+        document.getElementById('error-state').classList.add('hidden');
+        document.getElementById('loader').classList.remove('hidden');
+        document.getElementById('loader').classList.add('active');
+    }
+
+    function showError(msg) {
+        document.getElementById('loader').classList.remove('active');
+        document.getElementById('loader').classList.add('hidden');
+        document.getElementById('results-container').classList.add('hidden');
+        document.getElementById('welcome-state').style.display = 'none';
+        document.getElementById('error-state').classList.remove('hidden');
+        document.getElementById('error-state').classList.add('flex');
+        document.getElementById('error-msg').textContent = msg;
+    }
+
+    function resetView() {
+        document.getElementById('welcome-state').style.display = 'flex';
+        document.getElementById('results-container').classList.add('hidden');
+        document.getElementById('error-state').classList.add('hidden');
+        document.getElementById('loader').classList.add('hidden');
+        document.getElementById('search-input').value = '';
+    }
+
+    async function doSearch() {
+        const query = document.getElementById('search-input').value.trim();
+        const topK  = parseInt(document.getElementById('top-k').value);
+
+        if (!query) {
+            document.getElementById('search-input').focus();
+            return;
+        }
+
+        showLoader();
+
+        try {
+            const res = await fetch('/api/search', {
+                method:  'POST',
+                headers: {'Content-Type': 'application/json'},
+                body:    JSON.stringify({ query, top_k: topK })
+            });
+            const data = await res.json();
+
+            if (data.success) {
+                renderResults(data.results, data.query);
+            } else {
+                showError(data.error || 'Search failed. Please try again.');
+            }
+        } catch (err) {
+            showError('Connection error. Make sure Flask server is running.');
+        }
+    }
+
+    function quickSearch(q) {
+        document.getElementById('search-input').value = q;
+        doSearch();
+    }
+
+    function copyAnswer(btn, text) {
+        navigator.clipboard.writeText(text).then(() => {
+            const orig = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-check text-green-400"></i> Copied!';
+            btn.classList.add('text-green-400');
+            setTimeout(() => { btn.innerHTML = orig; btn.classList.remove('text-green-400'); }, 2000);
+        });
+    }
+
+    async function loadStats() {
+        try {
+            const res  = await fetch('/api/stats');
+            const data = await res.json();
+            document.getElementById('stat-total').textContent = data.total_qna;
+            document.getElementById('stat-dims').textContent  = data.vector_dims;
+            document.getElementById('welcome-stat-total').textContent = data.total_qna;
+            document.getElementById('stats-bar').classList.remove('hidden');
+        } catch(e) {}
+    }
+
+    document.addEventListener('DOMContentLoaded', loadStats);
+</script>
+</body>
+</html>
