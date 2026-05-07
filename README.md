@@ -1,4 +1,4 @@
-# ⚖️ Wakeel AI — Pakistan Legal QnA Bot
+#  Wakeel AI — Pakistan Legal QnA Bot
 
 <div align="center">
 
@@ -15,7 +15,7 @@
 
 ---
 
-## 📌 About The Project
+##  About The Project
 
 **Wakeel AI** is a semantic search-based Legal QnA Bot built for Pakistani citizens who cannot afford a lawyer. The user describes their legal problem in plain English or Roman Urdu, and the bot instantly finds the most relevant legal answers from a curated dataset of Pakistani laws.
 
@@ -23,19 +23,19 @@
 
 ---
 
-## 🎯 Features
+##  Features
 
-- 🔍 **Semantic Search** — FAISS-powered similarity matching, not just keyword search
-- ⚖️ **36 Legal QnA Pairs** across 12 categories of Pakistani law
-- 🏛️ **Real Law References** — PPC, CrPC, PECA 2016, Muslim Family Laws Ordinance, and more
-- 💬 **English & Roman Urdu** queries both supported
-- ⚡ **Instant Results** — sub-second FAISS vector search
-- 📊 **Similarity Score** — each result shows how closely it matched your query
-- 🎨 **Professional UI** — black & gold themed Flask web interface
+-  **Semantic Search** — FAISS-powered similarity matching, not just keyword search
+-  **36 Legal QnA Pairs** across 12 categories of Pakistani law
+-  **Real Law References** — PPC, CrPC, PECA 2016, Muslim Family Laws Ordinance, and more
+-  **English & Roman Urdu** queries both supported
+-  **Instant Results** — sub-second FAISS vector search
+-  **Similarity Score** — each result shows how closely it matched your query
+-  **Professional UI** — black & gold themed Flask web interface
 
 ---
 
-## 🗂️ Legal Categories Covered
+##  Legal Categories Covered
 
 | Category | Laws Referenced |
 |----------|----------------|
@@ -54,7 +54,7 @@
 
 ---
 
-## 🔧 Pipeline Architecture
+##  Pipeline Architecture
 
 ```
 legal_qna_dataset.csv
@@ -83,7 +83,7 @@ legal_qna_dataset.csv
 
 ---
 
-## 📁 Project Structure
+##  Project Structure
 
 ```
 wakeel_ai/
@@ -100,7 +100,7 @@ wakeel_ai/
 
 ---
 
-## 🚀 Getting Started
+##  Getting Started
 
 ### Prerequisites
 - Python 3.10+
@@ -146,7 +146,7 @@ http://127.0.0.1:5000
 
 ---
 
-## 🖥️ Usage
+##  Usage
 
 Type your legal problem naturally:
 
@@ -160,7 +160,7 @@ Type your legal problem naturally:
 
 ---
 
-## 🔌 API Endpoints
+##  API Endpoints
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
@@ -197,30 +197,15 @@ POST /api/search
 
 ---
 
-## 🆚 Comparison with HadithBot (Class Pipeline)
-
-| Step | HadithBot | Wakeel AI |
-|------|-----------|-----------|
-| Dataset | Hadith CSV | Legal QnA CSV |
-| `clean_text()` | ✅ | ✅ Same function |
-| Embedding | MiniLM 384-dim | TF-IDF 1024-dim |
-| FAISS Index | `IndexFlatL2` | `IndexFlatL2` Same |
-| Search | `get_similar_hadith()` | `get_similar_legal_qna()` |
-| Output | Terminal | Flask + HTML UI |
-
----
-
 ## ⚠️ Disclaimer
 
 > This bot provides **general legal information only** — not formal legal advice. Always consult a licensed Pakistani lawyer for your specific case. Laws may change; verify with official sources.
 
 ---
 
-## 👨‍💻 Author
+##  Author
 
 **Syed Nalain Abbas**
-- 🎓 BSAI — 4th Semester
-- 💼 ML Intern @ CodeAlpha
 - 🐙 GitHub: [@nalain-110](https://github.com/nalain-110)
 - 💼 LinkedIn: [Syed Nalain Abbas](https://linkedin.com/in/nalain-110)
 
